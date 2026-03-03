@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Leads Intelligence — Live CRM Dashboard" />
+  <title>Leads Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<div class="app-shell">
+
+  <!-- ═══════════════════════════════════════════════
+       GLOBAL HEADER
+  ═══════════════════════════════════════════════ -->
+  <header class="header" role="banner">
+
+    <div class="header-left">
+      <div class="logo-mark" aria-label="Gauteng WVI logo">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/>
+          <path d="M20 2v4"/>
+          <path d="M22 4h-4"/>
+          <circle cx="4" cy="20" r="2"/>
+        </svg>
+      </div>
+      <span class="header-brand-name">Leads AI</span>
+    </div>
+
+    <div class="header-right">
+      <div class="status-indicator" aria-live="polite">
+        <div class="status-dot loading" id="statusDot" role="img" aria-label="Connection status"></div>
+        <span class="status-label" id="statusText">Connecting…</span>
+      </div>
+      <button class="btn btn-secondary" onclick="loadCurrentSheet()" aria-label="Refresh current sheet">
+        <span class="btn-icon">↻</span> Refresh
+      </button>
+      <button class="btn btn-primary" onclick="exportCSV()" aria-label="Export data as CSV">
+        <span class="btn-icon">↑</span> Export
+      </button>
+    </div>
+
+  </header>
+
+
+  <!-- ═══════════════════════════════════════════════
+       BODY: SIDEBAR + MAIN
+  ═══════════════════════════════════════════════ -->
+  <div class="content-body">
+
+    <!-- ─── Sidebar ─── -->
+    <nav class="sidebar" aria-label="Sheet navigation">
+
+      <div class="sidebar-section">
+        <div class="sidebar-section-header">
+          <span class="sidebar-section-label">Sheets</span>
+          <button class="sidebar-icon-btn" onclick="loadAllSheets()" title="Reload all sheets">↻</button>
+        </div>
+
+        <ul class="sidebar-nav" id="sidebarNav" role="list">
+          <!-- Injected by JS -->
+        </ul>
+      </div>
+
+      <div class="sidebar-divider"></div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-section-header">
+          <span class="sidebar-section-label">Info</span>
+        </div>
+        <ul class="sidebar-nav">
+          <li class="sidebar-nav-item">
+            <span class="sidebar-nav-link">
+              Last Updated
+              <span class="sidebar-nav-count" id="lastUpdated">—</span>
+            </span>
+          </li>
+        </ul>
+      </div>
+
+    </nav>
+
+
+    <!-- ─── Main content ─── -->
+    <main class="main" role="main">
+
+      <!-- Page header -->
+      <div class="page-header">
+        <h1 class="page-title" id="pageTitle">All Leads</h1>
+        <div class="page-actions">
+          <button class="btn btn-secondary" onclick="exportCSV()">
+            <span class="btn-icon">↑</span> Export
+          </button>
+          <button class="btn btn-secondary" onclick="copyTableLink()">
+            <span class="btn-icon">⎘</span> Share
+          </button>
+          <button class="btn btn-primary" onclick="loadCurrentSheet()">
+            <span class="btn-icon">+</span> Add new contact
+          </button>
+        </div>
+      </div>
+
+      <!-- Toolbar -->
+      <div class="toolbar" role="search">
+        <div class="search-wrap">
+          <span class="search-icon-glyph" aria-hidden="true">⌕</span>
+          <input
+            class="search-input"
+            id="searchInput"
+            type="search"
+            placeholder="Search…"
+            autocomplete="off"
+            spellcheck="false"
+            oninput="applyFilters()"
+            aria-label="Search all columns"
+          />
+        </div>
+
+        <select
+          class="filter-select"
+          id="filterCol"
+          onchange="onFilterColChange()"
+          aria-label="Filter by column"
+        >
+          <option value="">All Columns</option>
+        </select>
+
+        <select
+          class="filter-select"
+          id="filterVal"
+          onchange="applyFilters()"
+          aria-label="Filter by value"
+        >
+          <option value="">All Values</option>
+        </select>
+
+        <div class="toolbar-spacer"></div>
+
+        <div class="row-count" aria-live="polite">
+          Showing <strong id="rowCountShown">0</strong> of <strong id="rowCountTotal">0</strong> entries
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="table-wrap" id="tableWrap">
+        <div id="tableArea">
+          <div class="state-wrap">
+            <div class="spinner" role="status" aria-label="Loading"></div>
+            <div class="state-title">Loading sheet data…</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pagination -->
+      <div class="pagination-bar" aria-label="Pagination">
+        <div class="pagination-show">
+          Show
+          <select id="pageSizeSelect" onchange="onPageSizeChange()" aria-label="Rows per page">
+            <option value="15" selected>15</option>
+            <option value="25">25</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+          </select>
+        </div>
+
+        <div class="pagination-pages" id="paginationPages" role="navigation" aria-label="Page navigation">
+          <!-- Injected by JS -->
+        </div>
+
+        <div class="pagination-info" id="paginationInfo" aria-live="polite">
+          Showing 0 – 0 of 0 entries
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════
+     APPLICATION SCRIPT
+═══════════════════════════════════════════════════════ -->
+<script>
+'use strict';
+
+/* ── Config ──────────────────────────────────────────── */
+const SPREADSHEET_ID = '1ECGDzBf_QOONs6i2EmGohQPuEdur7OPhgSd1zrFWpTw';
+const API_KEY        = 'AIzaSyDWJavaADvzePJzEr7jJQE6_tz3dbeTQ_Y';
+
+const SHEETS = [
+  { name: 'RAW_LEADS',         label: 'Raw Leads' },
+  { name: 'QUALIFIED_LEADS',   label: 'Qualified Leads' },
+  { name: 'MASTER_PROSPECTS',  label: 'Master Prospects' },
+  { name: 'MEDIA HANDLES',     label: 'Media Handles' },
+];
+
+/* ── State ───────────────────────────────────────────── */
+let currentTab    = 0;
+let allData       = {};
+let headers       = {};
+let sortCol       = -1;
+let sortDir       = 1;
+let filteredRows  = [];
+let currentPage   = 1;
+let pageSize      = 15;
+
+/* ── Utilities ───────────────────────────────────────── */
+
+function setStatus(state, text) {
+  const dot = document.getElementById('statusDot');
+  const lbl = document.getElementById('statusText');
+  dot.className = `status-dot ${state}`;
+  lbl.textContent = text;
+}
+
+function nowTime() {
+  return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+/* ── Sheet fetching ──────────────────────────────────── */
+
+async function fetchSheet(sheetName) {
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}/values/${encodeURIComponent(sheetName)}?key=${API_KEY}`;
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+  const json = await response.json();
+  return json.values || [];
+}
+
+async function loadAllSheets() {
+  setStatus('loading', 'Loading…');
+
+  for (let i = 0; i < SHEETS.length; i++) {
+    try {
+      const rows = await fetchSheet(SHEETS[i].name);
+      if (rows.length > 0) {
+        headers[i] = rows[0];
+        allData[i] = rows.slice(1);
+      } else {
+        headers[i] = [];
+        allData[i] = [];
+      }
+    } catch {
+      headers[i] = [];
+      allData[i] = [];
+    }
+  }
+
+  setStatus('ok', `Live · ${nowTime()}`);
+  document.getElementById('lastUpdated').textContent = nowTime();
+
+  buildSidebar();
+  renderTable();
+}
+
+async function loadCurrentSheet() {
+  setStatus('loading', 'Refreshing…');
+  try {
+    const rows = await fetchSheet(SHEETS[currentTab].name);
+    if (rows.length > 0) {
+      headers[currentTab] = rows[0];
+      allData[currentTab] = rows.slice(1);
+    } else {
+      headers[currentTab] = [];
+      allData[currentTab] = [];
+    }
+    setStatus('ok', `Live · ${nowTime()}`);
+    document.getElementById('lastUpdated').textContent = nowTime();
+    buildSidebar();
+    renderTable();
+  } catch (err) {
+    setStatus('error', 'Error');
+    console.error('Refresh failed:', err);
+  }
+}
+
+/* ── Navigation ──────────────────────────────────────── */
+
+function buildSidebar() {
+  const nav = document.getElementById('sidebarNav');
+  nav.innerHTML = SHEETS.map((s, i) => `
+    <li class="sidebar-nav-item">
+      <span class="sidebar-nav-link ${i === currentTab ? 'active' : ''}"
+            onclick="switchTab(${i})"
+            role="button"
+            tabindex="0"
+            aria-current="${i === currentTab ? 'page' : 'false'}"
+            onkeydown="if(event.key==='Enter')switchTab(${i})">
+        ${s.label}
+        <span class="sidebar-nav-count">${allData[i]?.length ?? '—'}</span>
+      </span>
+    </li>
+  `).join('');
+}
+
+function switchTab(idx) {
+  currentTab  = idx;
+  currentPage = 1;
+  sortCol     = -1;
+  sortDir     = 1;
+
+  document.getElementById('searchInput').value = '';
+  document.getElementById('pageTitle').textContent = SHEETS[idx].label;
+
+  buildSidebar();
+  renderTable();
+}
+
+/* ── Filtering ───────────────────────────────────────── */
+
+function applyFilters() {
+  const query     = (document.getElementById('searchInput').value || '').toLowerCase().trim();
+  const colFilter = document.getElementById('filterCol').value;
+  const valFilter = document.getElementById('filterVal').value;
+  const rows      = allData[currentTab] || [];
+  const hdrs      = headers[currentTab] || [];
+
+  filteredRows = rows.filter(row => {
+    const matchSearch = !query || row.some(cell => (cell || '').toLowerCase().includes(query));
+    let matchCol = true;
+    if (colFilter && valFilter) {
+      const colIdx = hdrs.indexOf(colFilter);
+      if (colIdx >= 0) matchCol = (row[colIdx] || '') === valFilter;
+    }
+    return matchSearch && matchCol;
+  });
+
+  currentPage = 1;
+  renderRows();
+  renderPagination();
+
+  document.getElementById('rowCountShown').textContent = filteredRows.length;
+  document.getElementById('rowCountTotal').textContent = rows.length;
+}
+
+function populateFilterDropdowns(hdrs, rows) {
+  const colSel = document.getElementById('filterCol');
+  const valSel = document.getElementById('filterVal');
+
+  const prevCol = colSel.value;
+
+  colSel.innerHTML = '<option value="">All Columns</option>';
+  hdrs.forEach(h => {
+    const opt = document.createElement('option');
+    opt.value = h;
+    opt.textContent = h;
+    colSel.appendChild(opt);
+  });
+
+  if (prevCol) colSel.value = prevCol;
+
+  const colIdx = hdrs.indexOf(colSel.value);
+  valSel.innerHTML = '<option value="">All Values</option>';
+
+  if (colIdx >= 0) {
+    const unique = [...new Set(rows.map(r => r[colIdx] || '').filter(Boolean))].sort();
+    unique.forEach(v => {
+      const opt = document.createElement('option');
+      opt.value = v;
+      opt.textContent = v.length > 40 ? v.slice(0, 40) + '…' : v;
+      valSel.appendChild(opt);
+    });
+  }
+}
+
+function onFilterColChange() {
+  const hdrs = headers[currentTab] || [];
+  const rows = allData[currentTab] || [];
+  populateFilterDropdowns(hdrs, rows);
+  applyFilters();
+}
+
+/* ── Table rendering ─────────────────────────────────── */
+
+function renderTable() {
+  const hdrs = headers[currentTab];
+  const rows = allData[currentTab] || [];
+
+  if (!hdrs || hdrs.length === 0) {
+    document.getElementById('tableArea').innerHTML = `
+      <div class="state-wrap">
+        <div class="state-icon">◻</div>
+        <div class="state-title">No data found</div>
+        <div class="state-sub">This sheet may be empty or inaccessible.</div>
+      </div>`;
+    document.getElementById('rowCountShown').textContent = 0;
+    document.getElementById('rowCountTotal').textContent = 0;
+    document.getElementById('paginationInfo').textContent = 'Showing 0 – 0 of 0 entries';
+    return;
+  }
+
+  populateFilterDropdowns(hdrs, rows);
+
+  filteredRows = [...rows];
+  if (sortCol >= 0) {
+    filteredRows.sort((a, b) => {
+      const av = a[sortCol] || '';
+      const bv = b[sortCol] || '';
+      const an = parseFloat(av);
+      const bn = parseFloat(bv);
+      if (!isNaN(an) && !isNaN(bn)) return (an - bn) * sortDir;
+      return av.localeCompare(bv, undefined, { sensitivity: 'base' }) * sortDir;
+    });
+  }
+
+  const thead = hdrs.map((h, i) => {
+    const sortClass = sortCol === i ? (sortDir === 1 ? 'sorted-asc' : 'sorted-desc') : '';
+    return `<th class="${sortClass}" onclick="sortBy(${i})" scope="col">
+      <div class="th-inner">
+        ${escHtml(h)}
+        <span class="sort-icon" aria-hidden="true"></span>
+      </div>
+    </th>`;
+  }).join('');
+
+  document.getElementById('tableArea').innerHTML = `
+    <table role="grid" aria-label="${SHEETS[currentTab].label} data">
+      <thead>
+        <tr>${thead}</tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>`;
+
+  document.getElementById('rowCountShown').textContent = filteredRows.length;
+  document.getElementById('rowCountTotal').textContent = rows.length;
+
+  renderRows();
+  renderPagination();
+}
+
+function renderRows() {
+  const tbody = document.getElementById('tableBody');
+  if (!tbody) return;
+
+  const hdrs = headers[currentTab] || [];
+
+  if (filteredRows.length === 0) {
+    tbody.innerHTML = `<tr>
+      <td colspan="${hdrs.length}" style="text-align:center;padding:48px;color:var(--text-faint);">
+        No matching entries found
+      </td>
+    </tr>`;
+    return;
+  }
+
+  const start    = (currentPage - 1) * pageSize;
+  const end      = Math.min(start + pageSize, filteredRows.length);
+  const pageRows = filteredRows.slice(start, end);
+
+  tbody.innerHTML = pageRows.map((row, ri) => {
+    const cells = hdrs.map((h, ci) => {
+      const val = row[ci] || '';
+      return `<td title="${escHtml(val)}">${formatCell(h, val)}</td>`;
+    }).join('');
+    return `<tr style="animation-delay:${Math.min(ri * 0.018, 0.35)}s">${cells}</tr>`;
+  }).join('');
+}
+
+/* ── Cell formatting ─────────────────────────────────── */
+
+function formatCell(header, value) {
+  if (!value || value.trim() === '') {
+    return `<span style="color:var(--text-faint)">—</span>`;
+  }
+
+  const h  = header.toLowerCase();
+  const v  = value.trim();
+  const lv = v.toLowerCase();
+
+  /* URLs / websites */
+  if (h.includes('url') || h.includes('website') || h.includes('maps') || h.includes('link')) {
+    const display = v.length > 32 ? v.slice(0, 32) + '…' : v;
+    return `<a href="${escAttr(v)}" target="_blank" rel="noopener noreferrer" class="cell-link">${escHtml(display)}</a>`;
+  }
+
+  /* Instagram */
+  if (h.includes('instagram') || (h.includes('handle') && !h.includes('tiktok'))) {
+    const handle = v.replace(/^@/, '');
+    return `<a href="https://instagram.com/${escAttr(handle)}" target="_blank" rel="noopener noreferrer" class="cell-link ig-handle">${escHtml(handle)}</a>`;
+  }
+
+  /* TikTok */
+  if (h.includes('tiktok')) {
+    const handle = v.replace(/^@/, '');
+    return `<a href="https://tiktok.com/@${escAttr(handle)}" target="_blank" rel="noopener noreferrer" class="cell-link">${escHtml('@' + handle)}</a>`;
+  }
+
+  /* Facebook */
+  if (h.includes('facebook')) {
+    return `<a href="${v.startsWith('http') ? escAttr(v) : `https://facebook.com/${escAttr(v)}`}" target="_blank" rel="noopener noreferrer" class="cell-link">${escHtml(v.length > 28 ? v.slice(0, 28) + '…' : v)}</a>`;
+  }
+
+  /* Boolean */
+  if (h.includes('processed') || h.includes('duplicate') || h.includes('pushed')) {
+    if (lv === 'true')  return `<span class="badge badge-true">✓ Yes</span>`;
+    if (lv === 'false') return `<span class="badge badge-false">No</span>`;
+  }
+
+  /* Confidence / score */
+  if (h.includes('confidence') || h.includes('score')) {
+    const num = parseFloat(v);
+    if (!isNaN(num)) {
+      const pct   = Math.min(num <= 1 ? num * 100 : num, 100);
+      const tier  = pct >= 70 ? 'high' : pct >= 40 ? 'medium' : 'low';
+      const label = num <= 1 ? `${pct.toFixed(0)}%` : String(num);
+      return `<div class="score-cell">
+        <div class="score-track">
+          <div class="score-fill ${tier}" style="width:${pct}%"></div>
+        </div>
+        <span class="score-label ${tier}">${label}</span>
+      </div>`;
+    }
+  }
+
+  /* Status badge */
+  if (h.includes('status') || h.includes('opening')) {
+    return `<span class="badge ${statusBadgeClass(lv)}">${escHtml(v)}</span>`;
+  }
+
+  /* Priority */
+  if (h.includes('priority')) {
+    if (lv.includes('high')) return `<span class="badge badge-completed">${escHtml(v)}</span>`;
+    if (lv.includes('med'))  return `<span class="badge badge-pending">${escHtml(v)}</span>`;
+    if (lv.includes('low'))  return `<span class="badge badge-gray">${escHtml(v)}</span>`;
+    return `<span class="badge badge-purple">${escHtml(v)}</span>`;
+  }
+
+  /* Outreach */
+  if (h.includes('outreach')) {
+    if (lv === '' || lv === 'none') return `<span style="color:var(--text-faint)">—</span>`;
+    if (lv.includes('respond') || lv.includes('repli')) return `<span class="badge badge-completed">${escHtml(v)}</span>`;
+    if (lv.includes('contact') || lv.includes('reach'))  return `<span class="badge badge-purple">${escHtml(v)}</span>`;
+    return `<span class="badge badge-pending">${escHtml(v)}</span>`;
+  }
+
+  /* Date */
+  if (h.includes('date') || h.includes('timestamp') || h.includes('_at')) {
+    return `<span class="cell-date">${escHtml(v)}</span>`;
+  }
+
+  /* Long-form text */
+  if (h.includes('reason') || h.includes('descri') || h.includes('notes') || h.includes('comment')) {
+    const short = v.length > 55 ? v.slice(0, 55) + '…' : v;
+    return `<span class="cell-note" title="${escAttr(v)}">${escHtml(short)}</span>`;
+  }
+
+  /* Default — plain text, same as every other column */
+  return escHtml(v);
+}
+
+function statusBadgeClass(lv) {
+  if (lv.includes('in progress') || lv.includes('inprog') || lv.includes('active'))  return 'badge-in-progress';
+  if (lv.includes('complet') || lv.includes('done') || lv.includes('success'))        return 'badge-completed';
+  if (lv.includes('pending') || lv.includes('wait'))                                  return 'badge-pending';
+  if (lv.includes('schedul') || lv.includes('upcoming'))                              return 'badge-scheduled';
+  if (lv.includes('cancel') || lv.includes('reject') || lv.includes('fail'))          return 'badge-canceled';
+  if (lv.includes('open') && !lv.includes('coming'))                                  return 'badge-completed';
+  if (lv.includes('coming') || lv.includes('soon'))                                   return 'badge-pending';
+  if (lv.includes('closed') || lv.includes('no'))                                     return 'badge-canceled';
+  return 'badge-gray';
+}
+
+/* ── Sorting ─────────────────────────────────────────── */
+
+function sortBy(colIdx) {
+  if (sortCol === colIdx) {
+    sortDir *= -1;
+  } else {
+    sortCol = colIdx;
+    sortDir = 1;
+  }
+  currentPage = 1;
+  renderTable();
+}
+
+/* ── Pagination ──────────────────────────────────────── */
+
+function onPageSizeChange() {
+  pageSize    = parseInt(document.getElementById('pageSizeSelect').value, 10);
+  currentPage = 1;
+  renderRows();
+  renderPagination();
+}
+
+function goToPage(p) {
+  const totalPages = Math.ceil(filteredRows.length / pageSize);
+  if (p < 1 || p > totalPages) return;
+  currentPage = p;
+  renderRows();
+  renderPagination();
+  document.getElementById('tableWrap').scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderPagination() {
+  const total      = filteredRows.length;
+  const totalPages = Math.ceil(total / pageSize) || 1;
+  const start      = (currentPage - 1) * pageSize + 1;
+  const end        = Math.min(currentPage * pageSize, total);
+
+  document.getElementById('paginationInfo').textContent =
+    `Showing ${total > 0 ? start : 0} – ${end} of ${total} entries`;
+
+  const container = document.getElementById('paginationPages');
+  const pages = [];
+
+  pages.push(`<button class="page-btn arrow" onclick="goToPage(${currentPage - 1})"
+    ${currentPage === 1 ? 'disabled' : ''} aria-label="Previous page">‹</button>`);
+
+  pageRange(currentPage, totalPages).forEach(p => {
+    if (p === '…') {
+      pages.push(`<span style="padding:0 4px;color:var(--text-faint);font-size:12px">…</span>`);
+    } else {
+      pages.push(`<button class="page-btn ${p === currentPage ? 'active' : ''}" onclick="goToPage(${p})"
+        aria-label="Page ${p}" aria-current="${p === currentPage ? 'page' : 'false'}">${p}</button>`);
+    }
+  });
+
+  pages.push(`<button class="page-btn arrow" onclick="goToPage(${currentPage + 1})"
+    ${currentPage === totalPages ? 'disabled' : ''} aria-label="Next page">›</button>`);
+
+  container.innerHTML = pages.join('');
+}
+
+function pageRange(current, total) {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  const pages = [];
+  const left  = current - 1;
+  const right = current + 1;
+
+  for (let i = 1; i <= total; i++) {
+    if (i === 1 || i === total || (i >= left && i <= right)) {
+      pages.push(i);
+    } else if (pages[pages.length - 1] !== '…') {
+      pages.push('…');
+    }
+  }
+  return pages;
+}
+
+/* ── Export ──────────────────────────────────────────── */
+
+function exportCSV() {
+  const hdrs = headers[currentTab];
+  const rows = filteredRows;
+  if (!hdrs || rows.length === 0) return;
+
+  const csvContent = [hdrs, ...rows]
+    .map(row => row.map(cell => `"${(cell || '').replace(/"/g, '""')}"`).join(','))
+    .join('\n');
+
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url  = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.setAttribute('href', url);
+  link.setAttribute('download', `${SHEETS[currentTab].name}_${Date.now()}.csv`);
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+function copyTableLink() {
+  navigator.clipboard.writeText(window.location.href).catch(() => {});
+}
+
+/* ── Security: HTML escaping ─────────────────────────── */
+
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+function escAttr(str) {
+  return String(str).replace(/"/g, '&quot;');
+}
+
+/* ── Bootstrap ───────────────────────────────────────── */
+
+(function init() {
+  buildSidebar();
+  loadAllSheets();
+})();
+</script>
+</body>
+</html>
